@@ -115,6 +115,9 @@ export const SERVICES = [
   { id: 'interior-design', label: 'Interior Design & Fabrication' },
 ] as const;
 
+/** The form cannot send yet. Set to true once its endpoint is connected. */
+export const SHOW_CONTACT_FORM: boolean = false;
+
 export const OFFICES = [
   {
     label: 'India',

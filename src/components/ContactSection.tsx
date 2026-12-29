@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { OFFICES, SCENES, SERVICES, type ContactScene } from '../scenes';
+import { OFFICES, SCENES, SERVICES, SHOW_CONTACT_FORM, type ContactScene } from '../scenes';
 import { LetterRow } from './Scene';
 
 const SCENE = SCENES.find((s): s is ContactScene => s.kind === 'contact')!;
@@ -101,7 +101,8 @@ export function ContactSection() {
             <LetterRow text={SCENE.heading} row={0} />
           </h2>
 
-          <div className="contact-layout">
+          <div className={`contact-layout${SHOW_CONTACT_FORM ? '' : ' contact-layout--offices'}`}>
+            {SHOW_CONTACT_FORM && (
             <form ref={formRef} className="contact-form" onSubmit={handleSubmit} noValidate>
               <div className="form-field" data-u>
                 <label className="form-label" htmlFor="contact-name">
@@ -231,6 +232,7 @@ export function ContactSection() {
                 </p>
               )}
             </form>
+            )}
 
             <aside className="offices-column" aria-label="Office locations">
               {OFFICES.map((office) => (
