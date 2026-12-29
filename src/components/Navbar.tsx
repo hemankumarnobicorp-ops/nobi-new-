@@ -53,7 +53,7 @@ export function Navbar({ active, tucked, onNavigate }: NavbarProps) {
           handleLinkClick('hero');
         }}
       >
-        Nobi<span className="brand-corp"> Corporation</span>
+        <img src="/images/logo.png" alt="" width={64} height={58} />
       </a>
 
       <nav className="site-nav" aria-label="Primary navigation">

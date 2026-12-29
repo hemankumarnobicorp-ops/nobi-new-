@@ -1,11 +1,11 @@
-import type { SceneConfig, TitleScene } from '../scenes';
+import type { AboutScene, HeroScene, SceneConfig, ServiceScene } from '../scenes';
 
 type StageScene = Exclude<SceneConfig, { kind: 'contact' }>;
 
 /** One display row. Every letter is its own [data-u] so it can ride the curve. */
-export function LetterRow({ text, row, align = 'left' }: { text: string; row: number; align?: string }) {
+export function LetterRow({ text, row }: { text: string; row: number }) {
   return (
-    <span className={`row row--${align}`} aria-hidden="true">
+    <span className="row" aria-hidden="true">
       {text.split(' ').map((word, i) => (
         <span className="word" key={i}>
           {[...word].map((letter, j) => (
@@ -19,8 +19,8 @@ export function LetterRow({ text, row, align = 'left' }: { text: string; row: nu
   );
 }
 
-/** Running text, split into letters so long lines bend as one smooth arc. */
-function Prose({ text, row = 0 }: { text: string; row?: number }) {
+/** Small running text. Each word rides the curve as one piece. */
+function Prose({ text, row = 0, fade = false }: { text: string; row?: number; fade?: boolean }) {
   return (
     <>
       <span className="sr-only">{text}</span>
@@ -28,12 +28,8 @@ function Prose({ text, row = 0 }: { text: string; row?: number }) {
         {text.split(' ').map((word, i) => (
           <span key={i}>
             {i > 0 && ' '}
-            <span className="word word--prose" data-word>
-              {[...word].map((letter, j) => (
-                <span className="u" data-u data-row={row} key={j}>
-                  {letter}
-                </span>
-              ))}
+            <span className="u" data-u data-row={row} data-word={fade ? '' : undefined}>
+              {word}
             </span>
           </span>
         ))}
@@ -42,18 +38,77 @@ function Prose({ text, row = 0 }: { text: string; row?: number }) {
   );
 }
 
-function Title({ scene }: { scene: TitleScene }) {
-  const Tag = scene.level;
+function Title({ scene }: { scene: HeroScene | ServiceScene }) {
+  const Tag = scene.kind === 'hero' ? 'h1' : 'h2';
   return (
-    <>
-      {scene.srHeading && <h2 className="sr-only">{scene.srHeading}</h2>}
-      <Tag className={`display display--${scene.id}`} id={`${scene.id}-title`}>
-        <span className="sr-only">{scene.rows.join(' ')}</span>
-        {scene.rows.map((text, i) => (
-          <LetterRow key={text} text={text} row={i} align={scene.align[i]} />
+    <Tag className={`display display--${scene.kind}`} id={`${scene.id}-title`}>
+      <span className="sr-only">{scene.rows.join(' ')}</span>
+      {scene.rows.map((text, i) => (
+        <LetterRow key={text} text={text} row={i} />
+      ))}
+    </Tag>
+  );
+}
+
+/** Title on the left; the glass N with centred lines under it on the right. */
+function Hero({ scene }: { scene: HeroScene }) {
+  return (
+    <div className="hero">
+      <Title scene={scene} />
+      <div className="hero-side">
+        {/* Holds the place of the glass N, which is drawn on the canvas above. */}
+        <span className="hero-mark" data-u data-mark data-row={0} aria-hidden="true" />
+        <p className="hero-lines">
+          {scene.lines.map((line, i) => (
+            <span className="line" key={line}>
+              <Prose text={line} row={1 + i * 0.25} />{' '}
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Centred title and paragraph, then the list just right of the middle. */
+function Service({ scene }: { scene: ServiceScene }) {
+  return (
+    <div className="service">
+      <Title scene={scene} />
+      <p className="service-copy">
+        <Prose text={scene.copy} row={1.5} />
+      </p>
+      <ul className="service-list">
+        {scene.items.map((item, i) => (
+          <li key={item}>
+            <Prose text={item} row={2 + i * 0.3} />
+          </li>
         ))}
-      </Tag>
-    </>
+      </ul>
+    </div>
+  );
+}
+
+/** Two statements on the left, a short note on the right. */
+function About({ scene }: { scene: AboutScene }) {
+  return (
+    <div className="about">
+      <h2 className="sr-only">About Nobi Corporation</h2>
+      <div className="about-statements">
+        {scene.statements.map((text, i) => (
+          <p key={text}>
+            <Prose text={text} row={i} fade />
+          </p>
+        ))}
+      </div>
+      <p className="about-note">
+        {scene.note.map((line, i) => (
+          <span className="line" key={line}>
+            <Prose text={line} row={1 + i * 0.25} />{' '}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
 
@@ -63,34 +118,12 @@ export function Scene({ scene }: { scene: StageScene }) {
       id={scene.id}
       data-scene={scene.id}
       className={`scene scene--${scene.kind}`}
-      aria-labelledby={scene.kind === 'detail' ? `${scene.titleId}-title` : undefined}
+      aria-labelledby={scene.kind === 'about' ? undefined : `${scene.id}-title`}
     >
       <div className="scene-block" data-block>
-        {scene.kind === 'title' && <Title scene={scene} />}
-
-        {scene.kind === 'text' && (
-          <>
-            {scene.srHeading && <h2 className="sr-only">{scene.srHeading}</h2>}
-            <p className={`statement statement--${scene.align}`}>
-              <Prose text={scene.copy} />
-            </p>
-          </>
-        )}
-
-        {scene.kind === 'detail' && (
-          <div className="detail">
-            <p className="lead">
-              <Prose text={scene.lead} />
-            </p>
-            <ul className="list">
-              {scene.items.map((item, i) => (
-                <li key={item}>
-                  <Prose text={item} row={i} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {scene.kind === 'hero' && <Hero scene={scene} />}
+        {scene.kind === 'service' && <Service scene={scene} />}
+        {scene.kind === 'about' && <About scene={scene} />}
       </div>
     </section>
   );

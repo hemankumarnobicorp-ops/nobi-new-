@@ -12,11 +12,17 @@ import {
   type SceneStates,
 } from '../scenes';
 import { smooth, warpMatrix, type WarpInput } from '../warp';
+import { ambientCss } from '../ambient';
+import type { HeroGlass } from '../glass-n/HeroGlass';
 import { Navbar } from './Navbar';
 import { Scene } from './Scene';
 import { ContactSection } from './ContactSection';
 
 gsap.registerPlugin(ScrollTrigger);
+
+/** Starts downloading straight away, alongside the page itself. */
+const glassModule = import('../glass-n/HeroGlass');
+glassModule.catch(() => undefined);
 
 type StageScene = Exclude<SceneConfig, { kind: 'contact' }>;
 const STAGE_SCENES = SCENES.filter((s): s is StageScene => s.kind !== 'contact');
@@ -42,6 +48,10 @@ interface Unit {
   row: number;
   /** Part of a big title, which bends more than running text. */
   title: boolean;
+  /** How curved it stays while being read. */
+  rest: number;
+  /** Current warp matrix, for the glass to draw the same letter. */
+  m: number[];
 }
 
 interface Track {
@@ -58,8 +68,8 @@ interface Track {
   shown: boolean;
 }
 
-/** How curved a scene stays while it is being read. Small text sits flat. */
-const REST: Record<SceneConfig['kind'], number> = { title: 0.6, text: 0.3, detail: 0, contact: 0 };
+/** How curved big titles stay while being read. Small text sits flat. */
+const REST: Record<SceneConfig['kind'], number> = { hero: 0.6, service: 0.45, about: 0, contact: 0 };
 
 export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
@@ -68,6 +78,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
 
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const objectsRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
@@ -110,6 +121,46 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     return () => io.disconnect();
   }, [reduced]);
 
+  /* Reduced motion: the glass Ns stand still on the home screen. */
+  useEffect(() => {
+    const host = objectsRef.current;
+    const hero = document.getElementById('hero');
+    if (!reduced || !host || !hero) return;
+    let glass: HeroGlass | null = null;
+    let disposed = false;
+    const draw = () => {
+      const W = host.clientWidth;
+      const H = host.clientHeight;
+      const base = host.getBoundingClientRect();
+      const units = [...hero.querySelectorAll<HTMLElement>('[data-u]')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          el,
+          u: r.left - base.left + r.width / 2 - W / 2,
+          v: r.top - base.top + r.height / 2 - H / 2,
+          m: [1, 0, 0, 1, 0, 0],
+        };
+      });
+      glass?.measure(W, H, [{ units }]);
+      glass?.paint(0.5, [1]);
+      glass?.still();
+    };
+    Promise.all([glassModule, document.fonts.ready])
+      .then(([{ createHeroGlass }]) => (disposed ? null : createHeroGlass(host)))
+      .then((made) => {
+        if (disposed) return made?.dispose();
+        glass = made;
+        draw();
+      })
+      .catch(() => undefined);
+    window.addEventListener('resize', draw);
+    return () => {
+      disposed = true;
+      window.removeEventListener('resize', draw);
+      glass?.dispose();
+    };
+  }, [reduced]);
+
   /* The curved scroll. */
   useEffect(() => {
     const root = rootRef.current;
@@ -121,22 +172,28 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     let W = 0;
     let H = 0;
     let disposed = false;
+    let glass: HeroGlass | null = null;
 
     const tracks: Track[] = SCENES.map((config) => {
       const el = root.querySelector<HTMLElement>(`[data-scene="${config.id}"]`)!;
-      const units = [...el.querySelectorAll<HTMLElement>('[data-u]')].map((unit) => ({
-        el: unit,
-        u: 0,
-        v: 0,
-        row: Number(unit.dataset.row ?? 0),
-        title: unit.closest('.display') !== null,
-      }));
+      const units = [...el.querySelectorAll<HTMLElement>('[data-u]')].map((unit) => {
+        const title = unit.closest('.display') !== null;
+        return {
+          el: unit,
+          u: 0,
+          v: 0,
+          row: Number(unit.dataset.row ?? 0),
+          title,
+          rest: title ? REST[config.kind] : 0,
+          m: [1, 0, 0, 1, 0, 0],
+        };
+      });
       return {
         config,
         el,
         units,
         rows: Math.max(0, ...units.map((x) => x.row)),
-        words: config.kind === 'text' ? [...el.querySelectorAll<HTMLElement>('[data-word]')] : [],
+        words: config.kind === 'about' ? [...el.querySelectorAll<HTMLElement>('[data-word]')] : [],
         size: 0,
         at: 0,
         shown: false,
@@ -164,6 +221,8 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
         const gap = t.config.spacing ?? Math.max(0.86, (prev.size + t.size) / 2 / H + 0.3);
         t.at = prev.at + gap * H;
       });
+      // Only the first two scenes are ever behind the glass.
+      glass?.measure(W, H, tracks.slice(0, 2));
     };
 
     /**
@@ -204,6 +263,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     let lastStrip = 0;
     let dirty = true;
     let group: NavGroup = 'home';
+    const opacities: number[] = SCENES.map(() => 0);
 
     const render = (_time: number, deltaMs: number) => {
       const strip = stripAt(head.vh);
@@ -226,6 +286,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
         const fadeOut = 1 - smooth((reach - half * 0.62) / (half * 0.42));
         const opacity = fadeIn * fadeOut;
         const shown = opacity > 0.004;
+        opacities[i] = opacity;
 
         const state = statesRef.current[t.config.id] ?? (statesRef.current[t.config.id] = { progress: 0, phase: 'before', travel: 0 });
         state.travel = reach;
@@ -283,8 +344,9 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
           // Upper rows trail on the way in, lower rows lead on the way out.
           const fan = unit.row * leaving * spread - (t.rows - unit.row) * arriving * spread;
           warp.travel = travel + fan;
+          warp.rest = unit.rest;
           warp.bend = unit.title ? bend * MOTION.titleBend : bend;
-          unit.el.style.transform = warpMatrix(unit.u, unit.v, warp);
+          unit.el.style.transform = warpMatrix(unit.u, unit.v, warp, unit.m);
         }
 
         // Statement words sharpen one after another as they arrive.
@@ -299,6 +361,23 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
       dotRef.current!.style.transform = `translate(-50%, ${(p * railRef.current!.clientHeight).toFixed(2)}px)`;
       bgRef.current!.style.transform = `translate3d(${((p - 0.5) * 14).toFixed(3)}%, ${((p - 0.5) * 18).toFixed(3)}%, 0) rotate(${((p - 0.5) * 16).toFixed(3)}deg)`;
       hintRef.current!.style.opacity = (1 - smooth(head.vh / 14)).toFixed(3);
+
+      if (glass && tracks[0].shown) {
+        const hero = tracks[0].config;
+        // The Ns trail the words at first, then sweep out with them.
+        const travel = strip - tracks[0].at;
+        glass.follow({
+          travel: travel * (0.45 + 0.55 * smooth(travel / H / 0.5)),
+          width: W,
+          height: H,
+          originX: hero.originX,
+          tilt: hero.tilt,
+          velocity,
+          bend,
+          rest: REST.hero,
+        });
+        glass.paint(p, opacities);
+      }
 
       const nearest = tracks.reduce((best, t) => (Math.abs(strip - t.at) < Math.abs(strip - best.at) ? t : best));
       if (nearest.config.nav !== group) {
@@ -339,6 +418,18 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     SCENES.forEach((s, i) => timeline.addLabel(s.id, timings[i].holdStart));
     gsap.ticker.add(render);
 
+    // The glass loads after the page is usable and only draws while on screen.
+    const spin = (time: number) => glass?.frame(time, tracks[0].shown ? opacities[0] : 0);
+    gsap.ticker.add(spin);
+    glassModule
+      .then(({ createHeroGlass }) => (disposed ? null : createHeroGlass(objectsRef.current!)))
+      .then((made) => {
+        if (disposed) return made?.dispose();
+        glass = made;
+        refresh();
+      })
+      .catch(() => undefined); // No WebGL: the page simply has no glass.
+
     const refresh = () => {
       if (disposed) return;
       measure();
@@ -360,6 +451,8 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
       cancelAnimationFrame(resizeTimer);
       observer.disconnect();
       gsap.ticker.remove(render);
+      gsap.ticker.remove(spin);
+      glass?.dispose();
       gsap.ticker.remove(raf);
       timeline.scrollTrigger?.kill();
       timeline.kill();
@@ -379,7 +472,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
 
   return (
     <div ref={rootRef} className={reduced ? 'site site--reduced' : 'site'}>
-      <div ref={bgRef} className="ambient" aria-hidden="true" />
+      <div ref={bgRef} className="ambient" style={{ background: ambientCss }} aria-hidden="true" />
       <Navbar active={active} tucked={tucked && !reduced} onNavigate={navigate} />
 
       {!reduced && (
@@ -396,11 +489,11 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
       <main>
         <div className="zoom-wrapper" style={reduced ? undefined : { height: `calc(${total} * 1svh + 100svh)` }}>
           <div ref={stageRef} className="zoom-stage">
-            {/* Phase 2: mount 3D objects here. Read live positions from statesRef. */}
-            <div className="object-layer" aria-hidden="true" />
             {STAGE_SCENES.map((scene) => (
               <Scene key={scene.id} scene={scene} />
             ))}
+            {/* 3D objects, drawn over the words. Decorative only. */}
+            <div ref={objectsRef} className="object-layer" aria-hidden="true" />
           </div>
         </div>
 

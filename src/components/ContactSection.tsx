@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { OFFICES, SCENES, SERVICES, SHOW_CONTACT_FORM, type ContactScene } from '../scenes';
+import { COPYRIGHT, OFFICES, SCENES, SERVICES, SHOW_CONTACT_FORM, SOCIALS, type ContactScene } from '../scenes';
 import { LetterRow } from './Scene';
 
 const SCENE = SCENES.find((s): s is ContactScene => s.kind === 'contact')!;
@@ -101,7 +101,7 @@ export function ContactSection() {
             <LetterRow text={SCENE.heading} row={0} />
           </h2>
 
-          <div className={`contact-layout${SHOW_CONTACT_FORM ? '' : ' contact-layout--offices'}`}>
+          <div className="contact-layout">
             {SHOW_CONTACT_FORM && (
             <form ref={formRef} className="contact-form" onSubmit={handleSubmit} noValidate>
               <div className="form-field" data-u>
@@ -234,7 +234,7 @@ export function ContactSection() {
             </form>
             )}
 
-            <aside className="offices-column" aria-label="Office locations">
+            <aside className="offices" aria-label="Office locations">
               {OFFICES.map((office) => (
                 <div key={office.label} className="office-block" data-u>
                   <p className="office-label">{office.label}</p>
@@ -253,7 +253,21 @@ export function ContactSection() {
                   </ul>
                 </div>
               ))}
+              <ul className="socials" data-u>
+                {SOCIALS.map(({ label, href }) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      className="office-phone-link"
+                      {...(href.startsWith('http') && { target: '_blank', rel: 'noreferrer' })}
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </aside>
+            <p className="copyright">{COPYRIGHT}</p>
           </div>
         </div>
       </section>

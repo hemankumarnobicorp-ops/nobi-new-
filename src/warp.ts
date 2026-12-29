@@ -65,12 +65,19 @@ const dy: [number, number] = [0, 0];
  * CSS matrix that places one letter (centred at u, v) on the curve. Each letter
  * is small, so a 2D matrix matches the 3D surface while keeping glyphs as real
  * vector text: they are redrawn at their final size and never go soft.
+ * `out` receives the same matrix as numbers.
  */
-export function warpMatrix(u: number, v: number, w: WarpInput): string {
+export function warpMatrix(u: number, v: number, w: WarpInput, out: number[] = []): string {
   const amount = w.rest + (1 - w.rest) * smooth(Math.abs(w.travel) / (w.height * 0.4));
   project(u, v, w, amount, c);
   project(u + 1, v, w, amount, dx);
   project(u, v + 1, w, amount, dy);
+  out[0] = dx[0] - c[0];
+  out[1] = dx[1] - c[1];
+  out[2] = dy[0] - c[0];
+  out[3] = dy[1] - c[1];
+  out[4] = c[0] - u;
+  out[5] = c[1] - v;
   // The tiny offset stops the browser snapping slow-moving text to whole pixels.
   return `matrix(${(dx[0] - c[0]).toFixed(5)},${(dx[1] - c[1] + 0.00002).toFixed(5)},${(dy[0] - c[0]).toFixed(5)},${(dy[1] - c[1]).toFixed(5)},${(c[0] - u).toFixed(3)},${(c[1] - v).toFixed(3)})`;
 }

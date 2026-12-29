@@ -72,30 +72,25 @@ interface BaseScene {
   spacing?: number;
 }
 
-export interface TitleScene extends BaseScene {
-  kind: 'title';
-  /** Each entry is one row on desktop; rows wrap by word on small screens. */
+export interface HeroScene extends BaseScene {
+  kind: 'hero';
   rows: readonly string[];
-  /** Horizontal position of each row. */
-  align: readonly ('left' | 'right' | 'spread' | 'center')[];
-  level: 'h1' | 'h2' | 'p';
-  /** Heading for screen readers when the visible text is not itself a heading. */
-  srHeading?: string;
+  /** Centred lines under the glass N. */
+  lines: readonly string[];
 }
 
-export interface TextScene extends BaseScene {
-  kind: 'text';
+export interface ServiceScene extends BaseScene {
+  kind: 'service';
+  /** Title rows on desktop; they wrap by word on small screens. */
+  rows: readonly string[];
   copy: string;
-  srHeading?: string;
-  align: 'left' | 'right';
+  items: readonly string[];
 }
 
-export interface DetailScene extends BaseScene {
-  kind: 'detail';
-  /** id of the title scene that names this list. */
-  titleId: string;
-  lead: string;
-  items: readonly string[];
+export interface AboutScene extends BaseScene {
+  kind: 'about';
+  statements: readonly string[];
+  note: readonly string[];
 }
 
 export interface ContactScene extends BaseScene {
@@ -103,7 +98,7 @@ export interface ContactScene extends BaseScene {
   heading: string;
 }
 
-export type SceneConfig = TitleScene | TextScene | DetailScene | ContactScene;
+export type SceneConfig = HeroScene | ServiceScene | AboutScene | ContactScene;
 
 export const SCROLL_HINT = 'Scroll';
 
@@ -131,132 +126,111 @@ export const OFFICES = [
   },
 ] as const;
 
+export const SOCIALS = [
+  { label: 'Facebook', href: 'https://www.facebook.com/share/1GQ8B1y2T3/?mibextid=wwXIfr' },
+  { label: 'Instagram', href: 'https://www.instagram.com/nobi_corporation' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/nobi-corporation/' },
+  { label: 'Email', href: 'mailto:augustine@nobicorporation.com' },
+] as const;
+
+export const COPYRIGHT = 'Copyrights 2025 © All rights reserved by Nobi Corporation.';
+
+/* Copy and arrangement follow nobicorporation.com. */
 export const SCENES: readonly SceneConfig[] = [
   {
-    id: 'hero', kind: 'title', nav: 'home', level: 'h1',
-    durationVh: 100, originX: 0, tilt: 1,
-    rows: ['ONE STOP DESTINATION', 'FOR YOUR BUSINESS', 'SOLUTIONS'],
-    align: ['spread', 'spread', 'left'],
+    id: 'hero', kind: 'hero', nav: 'home',
+    durationVh: 110, originX: 0, tilt: 1,
+    rows: ['ONE STOP', 'DESTINATION FOR', 'YOUR BUSINESS', 'SOLUTIONS'],
+    lines: [
+      'A team of experts',
+      'providing you business solutions',
+      'to ensure rapid growth.',
+      'We provide 360° total branding solutions',
+      'and ensure that there is no part of',
+      "your brand's story that's left untold.",
+      'Working closely with your sales team',
+      'we develop strategies that take',
+      'your business closer to the customer.',
+    ],
   },
   {
-    id: 'intro', kind: 'text', nav: 'home',
-    durationVh: 150, originX: -0.15, tilt: -0.6, align: 'left',
-    srHeading: 'What we do',
-    copy: "We provide 360° total branding solutions and ensure that no part of your brand's story is left untold.",
-  },
-
-  {
-    id: 'business-development', kind: 'title', nav: 'business', level: 'h2',
-    durationVh: 100, originX: 0.2, tilt: 1,
-    rows: ['BUSINESS', 'DEVELOPMENT'], align: ['left', 'right'],
-  },
-  {
-    id: 'business-development-list', kind: 'detail', nav: 'business', titleId: 'business-development',
-    durationVh: 150, originX: 0, tilt: -0.5,
-    lead: 'End-to-end growth, from strategy and market entry to execution.',
+    id: 'business-development', kind: 'service', nav: 'business',
+    durationVh: 170, originX: 0, tilt: -0.6,
+    rows: ['BUSINESS', 'DEVELOPMENT'],
+    copy: 'We offer comprehensive business development, deliver end-to-end growth solutions, ranging from business strategy consulting and market entry support to building distribution networks, forging industry collaborations, and driving projects from conception through execution.',
     items: [
       'Strategic Business Advisory',
       'Opening New Sales Channels',
       'Development of Trade Partners',
       'Project Development & Implementation',
-      'Vendor & Resource Management Systems',
+      'Development of Vendor & Resources Management Systems',
     ],
   },
-
   {
-    id: 'branding-solutions', kind: 'title', nav: 'business', level: 'h2',
-    durationVh: 100, originX: -0.2, tilt: -1,
-    rows: ['BRANDING', 'SOLUTIONS'], align: ['right', 'left'],
-  },
-  {
-    id: 'branding-solutions-list', kind: 'detail', nav: 'business', titleId: 'branding-solutions',
-    durationVh: 150, originX: 0, tilt: 0.5,
-    lead: 'Powerful, consistent brand identities that connect with audiences.',
+    id: 'branding-solutions', kind: 'service', nav: 'business',
+    durationVh: 170, originX: 0, tilt: 0.6,
+    rows: ['BRANDING', 'SOLUTIONS'],
+    copy: 'We help brands build powerful and consistent brand identities that connect with audiences and create long-term value for the brand.',
     items: [
       'Brand Building',
-      'Branding Strategies',
+      'Development of Branding Strategies',
       'Corporate Branding',
-      'Healthcare / IT Branding',
+      'HealthCare / IT Branding',
       'Promotional Strategies',
-      'Advertising & Media Planning',
+      'Advertising & Media Planning Service',
       'Film Production',
     ],
   },
-
   {
-    id: 'digital-marketing', kind: 'title', nav: 'business', level: 'h2',
-    durationVh: 100, originX: 0, tilt: 1,
-    rows: ['DIGITAL', 'MARKETING'], align: ['left', 'right'],
-  },
-  {
-    id: 'digital-marketing-list', kind: 'detail', nav: 'business', titleId: 'digital-marketing',
-    durationVh: 150, originX: 0, tilt: -0.5,
-    lead: 'Creativity, strategy and data working together for measurable results.',
+    id: 'digital-marketing', kind: 'service', nav: 'business',
+    durationVh: 170, originX: 0, tilt: -0.6,
+    rows: ['DIGITAL MARKETING'],
+    copy: 'We offer integrated Digital Marketing services designed to help your brand grow, engage, and succeed in the digital space. Our method of strategizing and executing combines creativity, strategy, and data-driven insights to deliver measurable results. From enhancing your online visibility to building meaningful customer connections, we provide end-to-end solutions tailored to your brand’s needs.',
     items: [
       'Social Media Ideation',
       'Social Media Content Development',
-      'Website Design & Development',
+      'Website Designing & Development',
       'SEO Implementation',
-      'Sales Promotion Strategies',
+      'Sales Promotion Strategies & Implementation',
       'Direct Marketing',
     ],
   },
-
   {
-    id: 'event-management', kind: 'title', nav: 'business', level: 'h2',
-    durationVh: 100, originX: 0.2, tilt: -1,
-    rows: ['EVENT', 'MANAGEMENT'], align: ['right', 'left'],
-  },
-  {
-    id: 'event-management-list', kind: 'detail', nav: 'business', titleId: 'event-management',
-    durationVh: 150, originX: 0, tilt: 0.5,
-    lead: 'Every detail managed, from concept to completion.',
-    items: ['Dealer Meets, Conferences & Off-site Meets', 'Exhibitions: Design & Interiors'],
-  },
-
-  {
-    id: 'interior-design', kind: 'title', nav: 'business', level: 'h2',
-    durationVh: 100, originX: -0.2, tilt: 1,
-    rows: ['INTERIOR DESIGN', '& FABRICATION'], align: ['left', 'right'],
-  },
-  {
-    id: 'interior-design-list', kind: 'detail', nav: 'business', titleId: 'interior-design',
-    durationVh: 150, originX: 0, tilt: -0.5,
-    lead: "Functional, inventive spaces that reflect your brand's story.",
+    id: 'event-management', kind: 'service', nav: 'business',
+    durationVh: 170, originX: 0, tilt: 0.6,
+    rows: ['EVENT', 'MANAGEMENT'],
+    copy: 'We specialize in planning and executing events that are thoughtfully designed to meet your goals and leaving ever-lasting impressions in the minds of customers. From planning the concept to completion, our team manages every detail with precision and creativity, ensuring a seamless and memorable experience tailored to your needs.',
     items: [
-      'Factory Design & Implementation',
-      'Storage & Warehouse Design',
-      'Office, Showroom & Retail Design',
-      'Guest House Design & Fabrication',
-      'Furniture & Fixtures',
-      'Landscaping',
+      'Organizing Dealer Meets, Conferences for Professionals & Off-site Meets',
+      'Exhibitions: Design & Interiors',
     ],
   },
-
   {
-    id: 'about', kind: 'title', nav: 'about', level: 'p', srHeading: 'About Nobi Corporation',
-    durationVh: 65, originX: 0, tilt: 1, hold: 0.25,
-    rows: ['DEDICATION.'], align: ['left'],
+    id: 'interior-design', kind: 'service', nav: 'business',
+    durationVh: 170, originX: 0, tilt: -0.6,
+    rows: ['INTERIOR DESIGN &', 'FABRICATION'],
+    copy: 'We have a designated team that focuses on interior design and fabrication solutions, tailored to create functional, aesthetic, and innovative spaces that reflect the brand identity and story, while maintaining practicality and comfort.',
+    items: [
+      'Factory Design & Implementation',
+      'Storage & Warehousing Designing',
+      'Office & MD Office / Showroom & Retail Outlet Design & Implementation',
+      'Guest House Design & Fabrication',
+      'Furniture & Fixtures Design & Implementation',
+      'Landscaping Design & Implementation',
+    ],
   },
   {
-    id: 'about-expertise', kind: 'title', nav: 'about', level: 'p',
-    durationVh: 55, originX: 0.2, tilt: -1, hold: 0.2, spacing: 0.7,
-    rows: ['EXPERTISE.'], align: ['right'],
+    id: 'about', kind: 'about', nav: 'about',
+    durationVh: 150, originX: 0, tilt: 0.6,
+    statements: [
+      'Nobi Corporation brings to you integrated solutions for your business, ranging from business development, interior designing, exhibitions to branding.',
+      'A coming together of dedication, expertise, & passion. We work round the clock to ensure that your brand’s story is communicated perfectly. Our expertise lies in an array of domains from interior designing, website designing, digital marketing & film production.',
+    ],
+    note: ['We, at Nobi Corporation', 'become your one-stop destination', 'for all your business requirements.'],
   },
-  {
-    id: 'about-passion', kind: 'title', nav: 'about', level: 'p',
-    durationVh: 55, originX: -0.2, tilt: 1, hold: 0.2, spacing: 0.7,
-    rows: ['PASSION.'], align: ['left'],
-  },
-  {
-    id: 'about-statement', kind: 'text', nav: 'about', align: 'right',
-    durationVh: 100, originX: 0.1, tilt: -0.6,
-    copy: "We work round the clock to ensure your brand's story is communicated perfectly.",
-  },
-
   {
     id: 'contact', kind: 'contact', nav: 'contact',
-    durationVh: 85, originX: 0, tilt: 0.6, spacing: 0.66,
+    durationVh: 85, originX: 0, tilt: 0.6, spacing: 0.9,
     heading: 'Request Our Service',
   },
 ];
