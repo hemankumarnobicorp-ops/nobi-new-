@@ -30,3 +30,4 @@ backup-centre-zoom
 .vercel
 .env
 .env.*
+.originkit/

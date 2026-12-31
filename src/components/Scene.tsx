@@ -1,4 +1,10 @@
+import { Suspense, lazy, type ComponentType } from 'react';
 import type { AboutScene, HeroScene, SceneConfig, ServiceScene } from '../scenes';
+
+/** If the cube cannot be downloaded, the page simply goes without it. */
+const MetalRubics = lazy<ComponentType<Record<string, unknown>>>(() =>
+  import('./originkit/ui/metal-rubics').catch(() => ({ default: () => null })),
+);
 
 type StageScene = Exclude<SceneConfig, { kind: 'contact' }>;
 
@@ -71,20 +77,33 @@ function Hero({ scene }: { scene: HeroScene }) {
 }
 
 /** Centred title and paragraph, then the list just right of the middle. */
-function Service({ scene }: { scene: ServiceScene }) {
+function Service({ scene, reduced }: { scene: ServiceScene; reduced: boolean }) {
   return (
     <div className="service">
       <Title scene={scene} />
       <p className="service-copy">
         <Prose text={scene.copy} row={1.5} />
       </p>
-      <ul className="service-list">
-        {scene.items.map((item, i) => (
-          <li key={item}>
-            <Prose text={item} row={2 + i * 0.3} />
-          </li>
-        ))}
-      </ul>
+      <div className="service-body">
+        {/* Holds the place of the 3D object, which is drawn on the canvas above. */}
+        <span className="service-mark" data-u data-mark data-row={2} aria-hidden="true">
+          {/* This one is a component of its own and rides the curve with its placeholder. */}
+          {scene.id === 'business-development' && !reduced && (
+            <span className="service-cube">
+              <Suspense fallback={null}>
+                <MetalRubics style={{ minWidth: 0, minHeight: 0 }} />
+              </Suspense>
+            </span>
+          )}
+        </span>
+        <ul className="service-list">
+          {scene.items.map((item, i) => (
+            <li key={item}>
+              <Prose text={item} row={2 + i * 0.3} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -112,7 +131,7 @@ function About({ scene }: { scene: AboutScene }) {
   );
 }
 
-export function Scene({ scene }: { scene: StageScene }) {
+export function Scene({ scene, reduced }: { scene: StageScene; reduced: boolean }) {
   return (
     <section
       id={scene.id}
@@ -122,7 +141,7 @@ export function Scene({ scene }: { scene: StageScene }) {
     >
       <div className="scene-block" data-block>
         {scene.kind === 'hero' && <Hero scene={scene} />}
-        {scene.kind === 'service' && <Service scene={scene} />}
+        {scene.kind === 'service' && <Service scene={scene} reduced={reduced} />}
         {scene.kind === 'about' && <About scene={scene} />}
       </div>
     </section>

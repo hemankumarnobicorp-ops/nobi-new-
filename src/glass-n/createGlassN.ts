@@ -102,7 +102,7 @@ function farWalls(renderer: WebGLRenderer, light: string, dark: string) {
         vec3 m = normalize(n);
         float rim = 1. - abs(dot(m, normalize(eye)));
         float lit = smoothstep(-.5, .6, dot(m, normalize(vec3(.65, -.6, .3))));
-        gl_FragColor = vec4(mix(dark, light, lit), .55 * smoothstep(.25, 1., rim));
+        gl_FragColor = vec4(mix(dark, light, lit), .8 * smoothstep(.2, 1., rim));
       }`,
   });
   const show = () => {
@@ -118,12 +118,12 @@ function farWalls(renderer: WebGLRenderer, light: string, dark: string) {
  */
 export function createGlassN(renderer: WebGLRenderer, options: GlassNOptions = {}) {
   const o = {
-    depth: 0.1,
-    weight: 0.92,
-    bevel: 0.011,
-    rough: 0.24,
+    depth: 0.19,
+    weight: 1.3,
+    bevel: 0.017,
+    rough: 0.13,
     thickness: 0.34,
-    reflections: 1.15,
+    reflections: 1.35,
     glass: '#e6ecf6',
     ...options,
   };
@@ -142,12 +142,12 @@ export function createGlassN(renderer: WebGLRenderer, options: GlassNOptions = {
   });
   // A breath of light in the body keeps it readable when it faces straight ahead.
   glass.emissive.set('#e6eeff');
-  glass.emissiveIntensity = 0.1;
+  glass.emissiveIntensity = 0.04;
 
   const body = new Mesh(createNGeometry(o.depth, o.bevel, o.weight), glass);
   const dot = new Mesh(createDotGeometry(o.depth * 0.5, o.bevel, o.weight * 1.15), glass);
 
-  const inner = farWalls(renderer, '#ffffff', '#6d86bd');
+  const inner = farWalls(renderer, '#ffffff', '#3d5590');
   const back = new Mesh(body.geometry, inner.material);
   const backDot = new Mesh(dot.geometry, inner.material);
   back.onBeforeRender = inner.show;
@@ -159,6 +159,9 @@ export function createGlassN(renderer: WebGLRenderer, options: GlassNOptions = {
 
   return {
     group,
+    /** The material and studio light, for other objects to share. */
+    glass,
+    env: light.texture,
     /** Another N sharing the same geometry and materials. */
     copy() {
       const twin = group.clone();

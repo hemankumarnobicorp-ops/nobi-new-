@@ -141,7 +141,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
           m: [1, 0, 0, 1, 0, 0],
         };
       });
-      glass?.measure(W, H, [{ units }]);
+      glass?.measure(W, H, [{ id: 'hero', units }]);
       glass?.paint(0.5, [1]);
       glass?.still();
     };
@@ -200,6 +200,9 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
       };
     });
 
+    /** The scenes with 3D objects, as the glass layer sees them. */
+    const staged = tracks.slice(0, STAGE_SCENES.length).map(({ config, units }) => ({ id: config.id, units }));
+
     /** Read the flat layout, then lay the scenes out along the strip. */
     const measure = () => {
       W = stage.clientWidth;
@@ -221,8 +224,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
         const gap = t.config.spacing ?? Math.max(0.86, (prev.size + t.size) / 2 / H + 0.3);
         t.at = prev.at + gap * H;
       });
-      // Only the first two scenes are ever behind the glass.
-      glass?.measure(W, H, tracks.slice(0, 2));
+      glass?.measure(W, H, staged);
     };
 
     /**
@@ -264,6 +266,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     let dirty = true;
     let group: NavGroup = 'home';
     const opacities: number[] = SCENES.map(() => 0);
+    const reaches: number[] = SCENES.map(() => 0);
 
     const render = (_time: number, deltaMs: number) => {
       const strip = stripAt(head.vh);
@@ -287,6 +290,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
         const opacity = fadeIn * fadeOut;
         const shown = opacity > 0.004;
         opacities[i] = opacity;
+        reaches[i] = reach;
 
         const state = statesRef.current[t.config.id] ?? (statesRef.current[t.config.id] = { progress: 0, phase: 'before', travel: 0 });
         state.travel = reach;
@@ -362,7 +366,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
       bgRef.current!.style.transform = `translate3d(${((p - 0.5) * 14).toFixed(3)}%, ${((p - 0.5) * 18).toFixed(3)}%, 0) rotate(${((p - 0.5) * 16).toFixed(3)}deg)`;
       hintRef.current!.style.opacity = (1 - smooth(head.vh / 14)).toFixed(3);
 
-      if (glass && tracks[0].shown) {
+      if (glass) {
         const hero = tracks[0].config;
         // The Ns trail the words at first, then sweep out with them.
         const travel = strip - tracks[0].at;
@@ -419,7 +423,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
     gsap.ticker.add(render);
 
     // The glass loads after the page is usable and only draws while on screen.
-    const spin = (time: number) => glass?.frame(time, tracks[0].shown ? opacities[0] : 0);
+    const spin = (time: number) => glass?.frame(time, opacities, reaches);
     gsap.ticker.add(spin);
     glassModule
       .then(({ createHeroGlass }) => (disposed ? null : createHeroGlass(objectsRef.current!)))
@@ -490,7 +494,7 @@ export function ZoomStage({ statesRef }: { statesRef: RefObject<SceneStates> }) 
         <div className="zoom-wrapper" style={reduced ? undefined : { height: `calc(${total} * 1svh + 100svh)` }}>
           <div ref={stageRef} className="zoom-stage">
             {STAGE_SCENES.map((scene) => (
-              <Scene key={scene.id} scene={scene} />
+              <Scene key={scene.id} scene={scene} reduced={reduced} />
             ))}
             {/* 3D objects, drawn over the words. Decorative only. */}
             <div ref={objectsRef} className="object-layer" aria-hidden="true" />

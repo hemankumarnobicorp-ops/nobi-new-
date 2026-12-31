@@ -9,7 +9,7 @@
 :root {
   --blue: #cad7ec;
   --blush: #eddfe1;
-  --heading-color: #1f2933;
+  --heading-color: #0b1018;
   --body-color: #1f2933;
   --accent-teal: #20576e;
   --accent-teal-hover: #174356;
@@ -289,8 +289,8 @@ html.lenis {
 .display {
   margin: 0;
   font-family: var(--display);
-  font-weight: 300;
-  line-height: 1;
+  font-weight: 400;
+  line-height: 0.98;
   text-transform: uppercase;
   color: var(--heading-color);
 }
@@ -316,8 +316,8 @@ html.lenis {
   align-items: start;
 }
 .display--hero {
-  font-size: min(6.67vw, 13.5svh);
-  letter-spacing: 0.1em;
+  font-size: min(7.5vw, 15.5svh);
+  letter-spacing: 0.01em;
 }
 .hero-side {
   display: flex;
@@ -338,14 +338,13 @@ html.lenis {
 }
 
 .display--service {
-  font-family: var(--body);
-  font-size: min(6.4vw, 11svh);
-  letter-spacing: 0.22em;
+  font-size: min(9.2vw, 14.5svh);
+  letter-spacing: 0.01em;
 }
 .display--service .row {
   justify-content: center;
   /* Balances the letter-spacing after the last letter, so rows are truly centred. */
-  padding-left: 0.22em;
+  padding-left: 0.01em;
 }
 .service-copy {
   width: 50%;
@@ -355,18 +354,41 @@ html.lenis {
   font-size: clamp(0.9375rem, min(1.15vw, 2svh), 1.25rem);
   line-height: 1.5;
 }
+/* The 3D object on the left, the list just right of the middle. */
+.service-body {
+  position: relative;
+  min-height: min(27vw, 39svh);
+  margin-top: clamp(1.5rem, 5svh, 3.25rem);
+}
+.service-mark {
+  position: absolute;
+  left: 8.5vw;
+  top: 0;
+  width: 32vw;
+  height: min(27vw, 39svh);
+}
+/* Larger than its place, so the turning corners of the cube are never cut off. */
+.service-cube {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 142%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.service-cube canvas {
+  pointer-events: auto;
+  /* Sideways drags turn the cube; vertical swipes still scroll the page. */
+  touch-action: pan-y !important;
+}
 .service-list {
   width: fit-content;
-  margin: clamp(1.75rem, 7svh, 4.5rem) 0 0 calc(53.4vw - var(--gutter));
+  max-width: 42vw;
+  margin: 0 0 0 calc(53.4vw - var(--gutter));
   padding: 0;
   list-style: none;
   font-size: clamp(1.0625rem, min(1.4vw, 2.4svh), 1.5rem);
   line-height: 1.4;
-}
-@media (min-width: 1100px) {
-  .service-list {
-    white-space: nowrap;
-  }
 }
 .service-list li + li {
   margin-top: min(0.6em, 1.3svh);
@@ -636,6 +658,11 @@ html.lenis {
   position: absolute;
 }
 
+/* Only the home screen has 3D here. */
+.site--reduced .service-mark {
+  display: none;
+}
+
 /* ---------- Mobile ---------- */
 
 @media (max-width: 767.98px) {
@@ -673,8 +700,8 @@ html.lenis {
     grid-template-columns: 1fr;
   }
   .display--hero {
-    font-size: min(9.1vw, 6svh);
-    letter-spacing: 0.07em;
+    font-size: min(10.6vw, 6.6svh);
+    letter-spacing: 0.01em;
   }
   .hero-side {
     margin-top: 1.25rem;
@@ -688,11 +715,11 @@ html.lenis {
     font-size: min(0.9375rem, 2svh);
   }
   .display--service {
-    font-size: min(8.4vw, 5svh);
-    letter-spacing: 0.16em;
+    font-size: min(12vw, 6.6svh);
+    letter-spacing: 0;
   }
   .display--service .row {
-    padding-left: 0.16em;
+    padding-left: 0;
   }
   .service-copy {
     width: 100%;
@@ -700,8 +727,21 @@ html.lenis {
     text-align: left;
     font-size: min(0.9375rem, 2svh);
   }
+  .service-body {
+    min-height: 0;
+    margin-top: 0;
+  }
+  .service-mark {
+    position: relative;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 19svh;
+    margin-top: 2svh;
+  }
   .service-list {
-    margin: clamp(1rem, 3.5svh, 2.25rem) 0 0 1.75rem;
+    max-width: none;
+    margin: clamp(1rem, 2.5svh, 1.75rem) 0 0 1.75rem;
     font-size: min(1.0625rem, 2.2svh);
   }
   .about {
